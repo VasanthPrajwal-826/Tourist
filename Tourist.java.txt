@@ -1,0 +1,284 @@
+package dbmsv;
+
+import javax.swing.*;
+import javax.swing.table.DefaultTableModel;
+import java.awt.*;
+import java.sql.*;
+
+public class TouristManagementGUI {
+
+    static final String DB_URL = "jdbc:mysql://localhost:3306/tourist_management?useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC";
+    static final String USER = "root";
+    static final String PASS = "dbms";
+
+    JFrame frame;
+
+    public TouristManagementGUI() {
+        frame = new JFrame("Tourist Management System");
+        frame.setSize(900, 500);
+
+        JTabbedPane tabs = new JTabbedPane();
+        tabs.add("Tourist", touristPanel());
+        tabs.add("Destination", destinationPanel());
+        tabs.add("Booking", bookingPanel());
+
+        frame.add(tabs);
+        frame.setVisible(true);
+        frame.setDefaultCloseOperation(JFrame.EXIT_ON_CLOSE);
+    }
+
+    // 🔴 CONNECTION METHOD (FIXED)
+    Connection getConnection() throws Exception {
+        Class.forName("com.mysql.cj.jdbc.Driver"); // IMPORTANT FIX
+        return DriverManager.getConnection(DB_URL, USER, PASS);
+    }
+
+    // ================= TOURIST =================
+    JPanel touristPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Name", "Phone", "Email"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton update = new JButton("Update");
+        JButton delete = new JButton("Delete");
+
+        btn.add(load);
+        btn.add(add);
+        btn.add(update);
+        btn.add(delete);
+
+        Runnable refresh = () -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM tourist");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1),
+                            rs.getString(2),
+                            rs.getString(3),
+                            rs.getString(4)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        };
+
+        load.addActionListener(e -> refresh.run());
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement("INSERT INTO tourist VALUES (?, ?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("Tourist ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setString(3, JOptionPane.showInputDialog("Phone"));
+                ps.setString(4, JOptionPane.showInputDialog("Email"));
+
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        update.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement(
+                        "UPDATE tourist SET tourist_name=?, phone_number=?, email=? WHERE tourist_id=?");
+
+                ps.setString(1, JOptionPane.showInputDialog("New Name"));
+                ps.setString(2, JOptionPane.showInputDialog("New Phone"));
+                ps.setString(3, JOptionPane.showInputDialog("New Email"));
+                ps.setString(4, id);
+
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement("DELETE FROM tourist WHERE tourist_id=?");
+                ps.setString(1, id);
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= DESTINATION =================
+    JPanel destinationPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Name", "Location", "Price"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+        JButton delete = new JButton("Delete");
+
+        btn.add(load);
+        btn.add(add);
+        btn.add(delete);
+
+        Runnable refresh = () -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM destination");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1),
+                            rs.getString(2),
+                            rs.getString(3),
+                            rs.getDouble(4)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        };
+
+        load.addActionListener(e -> refresh.run());
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement("INSERT INTO destination VALUES (?, ?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Name"));
+                ps.setString(3, JOptionPane.showInputDialog("Location"));
+                ps.setDouble(4, Double.parseDouble(JOptionPane.showInputDialog("Price")));
+
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        delete.addActionListener(e -> {
+            int r = table.getSelectedRow();
+            if (r == -1) return;
+
+            String id = model.getValueAt(r, 0).toString();
+
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement("DELETE FROM destination WHERE destination_id=?");
+                ps.setString(1, id);
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    // ================= BOOKING =================
+    JPanel bookingPanel() {
+        JPanel panel = new JPanel(new BorderLayout());
+        DefaultTableModel model = new DefaultTableModel(
+                new String[]{"ID", "Tourist", "Destination", "Booking Date", "Travel Date", "Amount"}, 0);
+        JTable table = new JTable(model);
+
+        JPanel btn = new JPanel();
+        JButton load = new JButton("Load");
+        JButton add = new JButton("Add");
+
+        btn.add(load);
+        btn.add(add);
+
+        Runnable refresh = () -> {
+            model.setRowCount(0);
+            try (Connection c = getConnection();
+                 Statement s = c.createStatement()) {
+
+                ResultSet rs = s.executeQuery("SELECT * FROM booking");
+                while (rs.next()) {
+                    model.addRow(new Object[]{
+                            rs.getString(1),
+                            rs.getString(2),
+                            rs.getString(3),
+                            rs.getDate(4),
+                            rs.getDate(5),
+                            rs.getDouble(6)
+                    });
+                }
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        };
+
+        load.addActionListener(e -> refresh.run());
+
+        add.addActionListener(e -> {
+            try (Connection c = getConnection()) {
+
+                PreparedStatement ps = c.prepareStatement(
+                        "INSERT INTO booking VALUES (?, ?, ?, ?, ?, ?)");
+
+                ps.setString(1, JOptionPane.showInputDialog("Booking ID"));
+                ps.setString(2, JOptionPane.showInputDialog("Tourist ID"));
+                ps.setString(3, JOptionPane.showInputDialog("Destination ID"));
+                ps.setDate(4, Date.valueOf(JOptionPane.showInputDialog("Booking Date (YYYY-MM-DD)")));
+                ps.setDate(5, Date.valueOf(JOptionPane.showInputDialog("Travel Date (YYYY-MM-DD)")));
+                ps.setDouble(6, Double.parseDouble(JOptionPane.showInputDialog("Amount")));
+
+                ps.executeUpdate();
+                refresh.run();
+
+            } catch (Exception ex) {
+                JOptionPane.showMessageDialog(null, ex.getMessage());
+            }
+        });
+
+        panel.add(new JScrollPane(table), BorderLayout.CENTER);
+        panel.add(btn, BorderLayout.SOUTH);
+        return panel;
+    }
+
+    public static void main(String[] args) {
+        new TouristManagementGUI();
+    }
+}
